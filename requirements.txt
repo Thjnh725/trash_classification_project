@@ -1,0 +1,8 @@
+tensorflow
+scikit-learn
+opencv-python
+mlxtend
+numpy
+seaborn
+matplotlib
+flask

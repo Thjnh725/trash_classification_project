@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🗑️ Hệ Thống Nhận Diện & Phân Loại Rác Thải Thông Minh</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom Style -->
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="background-radial"></div>
+
+    <div class="app-container">
+        <!-- HEADER -->
+        <header class="app-header">
+            <div class="logo-wrapper">
+                <i class="fa-solid fa-dumpster-fire glowing-icon"></i>
+                <div class="logo-text">
+                    <h1>TRASH.AI</h1>
+                    <p>Hệ Thống Phân Loại Rác Thải Học Sâu & Học Máy</p>
+                </div>
+            </div>
+            <div class="header-badges">
+                <span class="status-badge live-status"><i class="fa-solid fa-circle-check"></i> Server Live</span>
+            </div>
+        </header>
+
+        <!-- MAIN LAYOUT -->
+        <main class="app-main">
+            <!-- LEFT PANEL: CONTROL & INPUT -->
+            <section class="panel-left">
+                <div class="glass-card control-card">
+                    <h2 class="section-title"><i class="fa-solid fa-sliders"></i> Cấu hình thử nghiệm</h2>
+                    <p class="section-desc">Chọn mô hình dự báo và tải ảnh rác thải lên để phân loại tự động.</p>
+
+                    <!-- MODEL SELECTOR TABS -->
+                    <div class="model-selector">
+                        <label class="input-label">Mô hình phân loại:</label>
+                        <div class="tabs-wrapper">
+                            <button class="tab-btn active" data-model="cnn">
+                                <i class="fa-solid fa-brain"></i>
+                                <span>CNN (85.2%)</span>
+                            </button>
+                            <button class="tab-btn" data-model="knn">
+                                <i class="fa-solid fa-network-wired"></i>
+                                <span>K-NN (81.0%)</span>
+                            </button>
+                            <button class="tab-btn" data-model="compare">
+                                <i class="fa-solid fa-code-compare"></i>
+                                <span>So Sánh</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- UPLOAD ZONE -->
+                    <div class="upload-zone" id="drop-zone">
+                        <input type="file" id="file-input" accept="image/*" class="file-hidden">
+                        <div class="upload-prompt" id="upload-prompt">
+                            <div class="prompt-icon-wrapper">
+                                <i class="fa-solid fa-cloud-arrow-up animated-up"></i>
+                            </div>
+                            <h3>Kéo & thả hình ảnh vào đây</h3>
+                            <p>Hoặc click để chọn ảnh từ thiết bị</p>
+                            <span class="file-limits">Định dạng hỗ trợ: JPG, JPEG, PNG, WEBP</span>
+                        </div>
+                        <div class="preview-wrapper hidden" id="preview-container">
+                            <img id="image-preview" src="" alt="Ảnh rác thải">
+                            <button class="remove-btn" id="remove-img-btn" title="Xóa ảnh"><i class="fa-solid fa-xmark"></i></button>
+                        </div>
+                    </div>
+
+                    <!-- CLASSIFY BUTTON -->
+                    <button class="btn-primary disabled" id="classify-btn" disabled>
+                        <i class="fa-solid fa-wand-magic-sparkles"></i> Phân Loại Ngay
+                    </button>
+                </div>
+            </section>
+
+            <!-- RIGHT PANEL: RESULTS -->
+            <section class="panel-right">
+                <!-- INTRO STATE -->
+                <div class="glass-card welcome-card" id="welcome-state">
+                    <div class="welcome-visual">
+                        <i class="fa-solid fa-recycle recycling-spin"></i>
+                    </div>
+                    <h2>Sẵn Sàng Nhận Diện</h2>
+                    <p>Hãy tải ảnh rác thải lên và nhấn <strong>Phân Loại Ngay</strong>. Hệ thống sẽ tự động quét các đặc trưng sâu sắc để đưa ra nhãn phân loại và chỉ dẫn tái chế tối ưu nhất.</p>
+                </div>
+
+                <!-- LOADING STATE -->
+                <div class="glass-card loading-card hidden" id="loading-state">
+                    <div class="spinner-wrapper">
+                        <div class="pulse-ring"></div>
+                        <i class="fa-solid fa-recycle spin-icon"></i>
+                    </div>
+                    <h3>Đang phân tích hình ảnh...</h3>
+                    <p>Đặc trưng sâu của ảnh đang được trích xuất ngữ nghĩa qua mạng MobileNetV3Large.</p>
+                </div>
+
+                <!-- SINGLE MODEL RESULTS -->
+                <div class="glass-card result-card hidden" id="result-single">
+                    <div class="result-header">
+                        <div class="winner-badge-wrapper">
+                            <span class="badge-title">Kết quả phân loại</span>
+                            <h2 class="winner-class" id="winner-class-name">Plastic</h2>
+                            <h3 class="winner-vn" id="winner-class-vn">Nhựa tái chế</h3>
+                        </div>
+                        <div class="metric-circle-wrapper">
+                            <div class="metric-circle">
+                                <span class="metric-val" id="winner-confidence">98.4%</span>
+                                <span class="metric-lbl">Độ tin cậy</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="model-info-row">
+                        <span class="info-badge" id="info-model-name"><i class="fa-solid fa-brain"></i> CNN Model</span>
+                        <span class="info-badge speed-badge" id="info-speed"><i class="fa-solid fa-gauge-high"></i> 34 ms</span>
+                    </div>
+
+                    <!-- ENVIRONMENT ADVICE -->
+                    <div class="advice-box" id="recyclable-box">
+                        <div class="advice-icon-wrapper">
+                            <i class="fa-solid fa-recycle" id="advice-main-icon"></i>
+                        </div>
+                        <div class="advice-content">
+                            <h4 id="advice-title">Hướng dẫn bảo vệ môi trường:</h4>
+                            <p id="advice-text">Rửa sạch chai lọ nhựa PP/PET trước khi đem tái chế.</p>
+                        </div>
+                    </div>
+
+                    <!-- DESCRIPTION BOX -->
+                    <div class="desc-box">
+                        <h5><i class="fa-solid fa-circle-info"></i> Mô tả vật liệu:</h5>
+                        <p id="description-text">Bìa các tông phân hủy sinh học tự nhiên tốt...</p>
+                    </div>
+
+                    <!-- CONFIDENCE GRAPH -->
+                    <div class="chart-wrapper">
+                        <h4 class="chart-title"><i class="fa-solid fa-chart-simple"></i> Phân bổ xác suất tin cậy các lớp</h4>
+                        <div class="bars-container" id="chart-bars">
+                            <!-- Dynamic Bars will go here -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- COMPARISON RESULTS -->
+                <div class="compare-wrapper hidden" id="result-compare">
+                    <!-- CNN SIDE -->
+                    <div class="glass-card compare-card border-cnn">
+                        <div class="compare-card-header bg-cnn-header">
+                            <h3><i class="fa-solid fa-brain"></i> CNN (MobileNetV3)</h3>
+                            <span class="compare-speed" id="compare-cnn-speed">32 ms</span>
+                        </div>
+                        <div class="compare-body">
+                            <div class="compare-winner">
+                                <h2 class="winner-class font-cnn" id="compare-cnn-class">Paper</h2>
+                                <h4 class="winner-vn" id="compare-cnn-vn">Giấy viết</h4>
+                                <div class="compare-conf" id="compare-cnn-conf">98.5%</div>
+                            </div>
+                            <div class="compare-advice" id="compare-cnn-advice">Gấp gọn giấy báo khô.</div>
+                            <div class="chart-wrapper compact-chart">
+                                <div class="bars-container" id="compare-cnn-bars"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- KNN SIDE -->
+                    <div class="glass-card compare-card border-knn">
+                        <div class="compare-card-header bg-knn-header">
+                            <h3><i class="fa-solid fa-network-wired"></i> K-NN (Deep Features)</h3>
+                            <span class="compare-speed" id="compare-knn-speed">150 ms</span>
+                        </div>
+                        <div class="compare-body">
+                            <div class="compare-winner">
+                                <h2 class="winner-class font-knn" id="compare-knn-class">Paper</h2>
+                                <h4 class="winner-vn" id="compare-knn-vn">Giấy viết</h4>
+                                <div class="compare-conf" id="compare-knn-conf">80.2%</div>
+                            </div>
+                            <div class="compare-advice" id="compare-knn-advice">Gấp gọn giấy báo khô.</div>
+                            <div class="chart-wrapper compact-chart">
+                                <div class="bars-container" id="compare-knn-bars"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Scripts -->
+    <script src="/static/js/main.js"></script>
+</body>
+</html>
