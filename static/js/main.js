@@ -9,6 +9,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const tabBtns = document.querySelectorAll('.tab-btn');
     const dropZone = document.getElementById('drop-zone');
     const fileInput = document.getElementById('file-input');
+    const cameraInput = document.getElementById('camera-input');
+    const btnUpload = document.getElementById('btn-upload');
+    const btnCamera = document.getElementById('btn-camera');
     const uploadPrompt = document.getElementById('upload-prompt');
     const previewContainer = document.getElementById('preview-container');
     const imagePreview = document.getElementById('image-preview');
@@ -33,24 +36,24 @@ document.addEventListener('DOMContentLoaded', () => {
     const chartBars = document.getElementById('chart-bars');
     
     // Comparison mode elements
-    const compareCnnSpeed = document.getElementById('compare-cnn-speed');
-    const compareCnnClass = document.getElementById('compare-cnn-class');
-    const compareCnnVn = document.getElementById('compare-cnn-vn');
-    const compareCnnConf = document.getElementById('compare-cnn-conf');
-    const compareCnnAdvice = document.getElementById('compare-cnn-advice');
-    const compareCnnBars = document.getElementById('compare-cnn-bars');
+    const compareKnnBasicSpeed = document.getElementById('compare-knn-basic-speed');
+    const compareKnnBasicClass = document.getElementById('compare-knn-basic-class');
+    const compareKnnBasicVn = document.getElementById('compare-knn-basic-vn');
+    const compareKnnBasicConf = document.getElementById('compare-knn-basic-conf');
+    const compareKnnBasicAdvice = document.getElementById('compare-knn-basic-advice');
+    const compareKnnBasicBars = document.getElementById('compare-knn-basic-bars');
     
-    const compareKnnSpeed = document.getElementById('compare-knn-speed');
-    const compareKnnClass = document.getElementById('compare-knn-class');
-    const compareKnnVn = document.getElementById('compare-knn-vn');
-    const compareKnnConf = document.getElementById('compare-knn-conf');
-    const compareKnnAdvice = document.getElementById('compare-knn-advice');
-    const compareKnnBars = document.getElementById('compare-knn-bars');
+    const compareKnnAdvancedSpeed = document.getElementById('compare-knn-advanced-speed');
+    const compareKnnAdvancedClass = document.getElementById('compare-knn-advanced-class');
+    const compareKnnAdvancedVn = document.getElementById('compare-knn-advanced-vn');
+    const compareKnnAdvancedConf = document.getElementById('compare-knn-advanced-conf');
+    const compareKnnAdvancedAdvice = document.getElementById('compare-knn-advanced-advice');
+    const compareKnnAdvancedBars = document.getElementById('compare-knn-advanced-bars');
 
     // ------------------------------------------------------------
     // APP STATE
     // ------------------------------------------------------------
-    let activeModel = 'cnn'; // Default tab: cnn, knn, compare
+    let activeModel = 'knn_basic'; // Default tab: knn_basic, knn_advanced, compare
     let selectedFile = null;
 
     // Vietnamese translation mapping for categories
@@ -93,12 +96,28 @@ document.addEventListener('DOMContentLoaded', () => {
     // FILE HANDLERS (DRAG & DROP + INPUT SELECT)
     // ------------------------------------------------------------
     dropZone.addEventListener('click', (e) => {
-        // Stop trigger if clicking the xmark button
-        if (e.target.closest('#remove-img-btn')) return;
+        // Stop trigger if clicking the xmark button or specific action buttons
+        if (e.target.closest('#remove-img-btn') || e.target.closest('#btn-upload') || e.target.closest('#btn-camera')) return;
         fileInput.click();
     });
 
+    btnUpload.addEventListener('click', (e) => {
+        e.stopPropagation();
+        fileInput.click();
+    });
+
+    btnCamera.addEventListener('click', (e) => {
+        e.stopPropagation();
+        cameraInput.click();
+    });
+
     fileInput.addEventListener('change', (e) => {
+        if (e.target.files.length > 0) {
+            handleFile(e.target.files[0]);
+        }
+    });
+
+    cameraInput.addEventListener('change', (e) => {
         if (e.target.files.length > 0) {
             handleFile(e.target.files[0]);
         }
@@ -158,6 +177,7 @@ document.addEventListener('DOMContentLoaded', () => {
         e.stopPropagation();
         selectedFile = null;
         fileInput.value = '';
+        cameraInput.value = '';
         imagePreview.src = '';
         previewContainer.classList.add('hidden');
         uploadPrompt.classList.remove('hidden');
@@ -207,7 +227,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             // 4. Render results based on active model layout
-            if (activeModel === 'cnn' || activeModel === 'knn') {
+            if (activeModel === 'knn_basic' || activeModel === 'knn_advanced') {
                 renderSingleResult(data[activeModel], activeModel);
             } else if (activeModel === 'compare') {
                 renderCompareResult(data);
@@ -233,14 +253,14 @@ document.addEventListener('DOMContentLoaded', () => {
         winnerConfidence.textContent = (result.confidence * 100).toFixed(1) + "%";
 
         // Badges
-        if (modelType === 'cnn') {
-            infoModelName.innerHTML = `<i class="fa-solid fa-brain"></i> CNN Model`;
+        if (modelType === 'knn_basic') {
+            infoModelName.innerHTML = `<i class="fa-solid fa-shapes"></i> KNN Cơ Bản`;
             infoModelName.style.borderColor = 'hsla(20, 90%, 55%, 0.2)';
-            infoModelName.style.color = 'var(--color-cnn)';
+            infoModelName.style.color = 'var(--color-knn-basic)';
         } else {
-            infoModelName.innerHTML = `<i class="fa-solid fa-network-wired"></i> K-NN Model`;
+            infoModelName.innerHTML = `<i class="fa-solid fa-network-wired"></i> KNN Nâng Cao`;
             infoModelName.style.borderColor = 'hsla(160, 90%, 40%, 0.2)';
-            infoModelName.style.color = 'var(--color-knn)';
+            infoModelName.style.color = 'var(--color-knn-advanced)';
         }
 
         infoSpeed.innerHTML = `<i class="fa-solid fa-gauge-high"></i> ${result.time_ms} ms`;
@@ -296,30 +316,30 @@ document.addEventListener('DOMContentLoaded', () => {
     function renderCompareResult(data) {
         resultCompare.classList.remove('hidden');
 
-        const cnn = data.cnn;
-        const knn = data.knn;
+        const knnBasic = data.knn_basic;
+        const knnAdvanced = data.knn_advanced;
 
         // --------------------------------------------------------
-        // 1. POPULATE CNN COLUMN
+        // 1. POPULATE KNN BASIC COLUMN
         // --------------------------------------------------------
-        compareCnnSpeed.innerHTML = `<i class="fa-solid fa-gauge-high"></i> ${cnn.time_ms} ms`;
-        compareCnnClass.textContent = cnn.class;
-        compareCnnVn.textContent = cnn.vn_name || categoryTranslations[cnn.class] || cnn.class;
-        compareCnnConf.textContent = (cnn.confidence * 100).toFixed(1) + "%";
-        compareCnnAdvice.textContent = cnn.advice || "Không tìm thấy chỉ dẫn.";
+        compareKnnBasicSpeed.innerHTML = `<i class="fa-solid fa-gauge-high"></i> ${knnBasic.time_ms} ms`;
+        compareKnnBasicClass.textContent = knnBasic.class;
+        compareKnnBasicVn.textContent = knnBasic.vn_name || categoryTranslations[knnBasic.class] || knnBasic.class;
+        compareKnnBasicConf.textContent = (knnBasic.confidence * 100).toFixed(1) + "%";
+        compareKnnBasicAdvice.textContent = knnBasic.advice || "Không tìm thấy chỉ dẫn.";
 
-        if (cnn.recyclable) {
-            compareCnnVn.style.color = 'var(--color-primary)';
+        if (knnBasic.recyclable) {
+            compareKnnBasicVn.style.color = 'var(--color-primary)';
         } else {
-            compareCnnVn.style.color = 'var(--color-danger)';
+            compareKnnBasicVn.style.color = 'var(--color-danger)';
         }
 
-        compareCnnBars.innerHTML = '';
-        const sortedCnnProbs = Object.entries(cnn.probabilities)
+        compareKnnBasicBars.innerHTML = '';
+        const sortedKnnBasicProbs = Object.entries(knnBasic.probabilities)
             .sort((a, b) => b[1] - a[1])
             .slice(0, 5); // Limit to top 5 in side-by-side mode
 
-        sortedCnnProbs.forEach(([category, prob]) => {
+        sortedKnnBasicProbs.forEach(([category, prob]) => {
             const vnName = categoryTranslations[category] || category;
             const percent = (prob * 100).toFixed(1);
 
@@ -328,11 +348,11 @@ document.addEventListener('DOMContentLoaded', () => {
             barRow.innerHTML = `
                 <span class="bar-label" title="${vnName}">${vnName}</span>
                 <div class="bar-outer">
-                    <div class="bar-inner" style="width: 0%; background: var(--color-cnn); box-shadow: 0 0 8px var(--color-cnn-glow)"></div>
+                    <div class="bar-inner" style="width: 0%; background: var(--color-knn-basic); box-shadow: 0 0 8px var(--color-knn-basic-glow)"></div>
                 </div>
                 <span class="bar-value">${percent}%</span>
             `;
-            compareCnnBars.appendChild(barRow);
+            compareKnnBasicBars.appendChild(barRow);
 
             setTimeout(() => {
                 const inner = barRow.querySelector('.bar-inner');
@@ -341,26 +361,26 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         // --------------------------------------------------------
-        // 2. POPULATE KNN COLUMN
+        // 2. POPULATE KNN ADVANCED COLUMN
         // --------------------------------------------------------
-        compareKnnSpeed.innerHTML = `<i class="fa-solid fa-gauge-high"></i> ${knn.time_ms} ms`;
-        compareKnnClass.textContent = knn.class;
-        compareKnnVn.textContent = knn.vn_name || categoryTranslations[knn.class] || knn.class;
-        compareKnnConf.textContent = (knn.confidence * 100).toFixed(1) + "%";
-        compareKnnAdvice.textContent = knn.advice || "Không tìm thấy chỉ dẫn.";
+        compareKnnAdvancedSpeed.innerHTML = `<i class="fa-solid fa-gauge-high"></i> ${knnAdvanced.time_ms} ms`;
+        compareKnnAdvancedClass.textContent = knnAdvanced.class;
+        compareKnnAdvancedVn.textContent = knnAdvanced.vn_name || categoryTranslations[knnAdvanced.class] || knnAdvanced.class;
+        compareKnnAdvancedConf.textContent = (knnAdvanced.confidence * 100).toFixed(1) + "%";
+        compareKnnAdvancedAdvice.textContent = knnAdvanced.advice || "Không tìm thấy chỉ dẫn.";
 
-        if (knn.recyclable) {
-            compareKnnVn.style.color = 'var(--color-primary)';
+        if (knnAdvanced.recyclable) {
+            compareKnnAdvancedVn.style.color = 'var(--color-primary)';
         } else {
-            compareKnnVn.style.color = 'var(--color-danger)';
+            compareKnnAdvancedVn.style.color = 'var(--color-danger)';
         }
 
-        compareKnnBars.innerHTML = '';
-        const sortedKnnProbs = Object.entries(knn.probabilities)
+        compareKnnAdvancedBars.innerHTML = '';
+        const sortedKnnAdvancedProbs = Object.entries(knnAdvanced.probabilities)
             .sort((a, b) => b[1] - a[1])
             .slice(0, 5);
 
-        sortedKnnProbs.forEach(([category, prob]) => {
+        sortedKnnAdvancedProbs.forEach(([category, prob]) => {
             const vnName = categoryTranslations[category] || category;
             const percent = (prob * 100).toFixed(1);
 
@@ -369,11 +389,11 @@ document.addEventListener('DOMContentLoaded', () => {
             barRow.innerHTML = `
                 <span class="bar-label" title="${vnName}">${vnName}</span>
                 <div class="bar-outer">
-                    <div class="bar-inner" style="width: 0%; background: var(--color-knn); box-shadow: 0 0 8px var(--color-knn-glow)"></div>
+                    <div class="bar-inner" style="width: 0%; background: var(--color-knn-advanced); box-shadow: 0 0 8px var(--color-knn-advanced-glow)"></div>
                 </div>
                 <span class="bar-value">${percent}%</span>
             `;
-            compareKnnBars.appendChild(barRow);
+            compareKnnAdvancedBars.appendChild(barRow);
 
             setTimeout(() => {
                 const inner = barRow.querySelector('.bar-inner');

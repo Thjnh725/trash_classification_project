@@ -19,11 +19,11 @@
     --color-primary: hsl(142, 70%, 45%); /* Green Recycle */
     --color-primary-glow: hsla(142, 70%, 45%, 0.35);
     
-    --color-cnn: hsl(20, 90%, 55%); /* Bright Orange */
-    --color-cnn-glow: hsla(20, 90%, 55%, 0.35);
+    --color-knn-basic: hsl(20, 90%, 55%); /* Bright Orange */
+    --color-knn-basic-glow: hsla(20, 90%, 55%, 0.35);
 
-    --color-knn: hsl(160, 90%, 40%); /* Mint Green */
-    --color-knn-glow: hsla(160, 90%, 40%, 0.35);
+    --color-knn-advanced: hsl(160, 90%, 40%); /* Mint Green */
+    --color-knn-advanced-glow: hsla(160, 90%, 40%, 0.35);
 
     --color-danger: hsl(350, 80%, 50%);
     
@@ -576,7 +576,7 @@ body {
 }
 
 .speed-badge {
-    color: var(--color-cnn);
+    color: var(--color-knn-basic);
     background: hsla(20, 90%, 55%, 0.05);
     border-color: hsla(20, 90%, 55%, 0.15);
 }
@@ -733,19 +733,19 @@ body {
     padding: 1.5rem !important;
 }
 
-.border-cnn {
+.border-knn-basic {
     border-color: hsla(20, 90%, 55%, 0.2) !important;
 }
 
-.border-cnn:hover {
+.border-knn-basic:hover {
     border-color: hsla(20, 90%, 55%, 0.5) !important;
 }
 
-.border-knn {
+.border-knn-advanced {
     border-color: hsla(160, 90%, 40%, 0.2) !important;
 }
 
-.border-knn:hover {
+.border-knn-advanced:hover {
     border-color: hsla(160, 90%, 40%, 0.5) !important;
 }
 
@@ -774,14 +774,14 @@ body {
     border-radius: 6px;
 }
 
-#compare-cnn-speed {
+#compare-knn-basic-speed {
     background: hsla(20, 90%, 55%, 0.1);
-    color: var(--color-cnn);
+    color: var(--color-knn-basic);
 }
 
-#compare-knn-speed {
+#compare-knn-advanced-speed {
     background: hsla(160, 90%, 40%, 0.1);
-    color: var(--color-knn);
+    color: var(--color-knn-advanced);
 }
 
 .compare-winner {
@@ -789,12 +789,12 @@ body {
     margin-bottom: 1.2rem;
 }
 
-.font-cnn {
-    color: var(--color-cnn) !important;
+.font-knn-basic {
+    color: var(--color-knn-basic) !important;
 }
 
-.font-knn {
-    color: var(--color-knn) !important;
+.font-knn-advanced {
+    color: var(--color-knn-advanced) !important;
 }
 
 .compare-conf {

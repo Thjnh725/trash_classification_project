@@ -6,6 +6,7 @@ import cv2
 import numpy as np
 import tensorflow as tf
 from flask import Flask, request, jsonify, render_template
+from skimage.feature import hog
 
 # Đảm bảo đường dẫn hệ thống trỏ đến src để import config
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -21,30 +22,30 @@ print("\n" + "="*50)
 print("KHỞI CHẠY BACKEND PHÂN LOẠI RÁC THẢI")
 print("="*50)
 
-# 1. Nạp bộ trích xuất đặc trưng sâu (dùng cho K-NN)
+# 1. Nạp bộ trích xuất đặc trưng sâu (dùng cho K-NN Nâng Cao)
 print("1. Đang nạp bộ trích xuất đặc trưng MobileNetV3Large...")
 feature_extractor = tf.keras.applications.MobileNetV3Large(
     weights='imagenet', include_top=False, pooling='avg',
     input_shape=(160, 160, 3)
 )
 
-# 2. Nạp mô hình K-NN pipeline (gồm Scaler, PCA, KNN)
-knn_pipeline_path = os.path.join(MODELS_DIR, "knn_pipeline.pkl")
-if os.path.exists(knn_pipeline_path):
-    print(f"2. Đang nạp mô hình K-NN pipeline từ: {knn_pipeline_path}")
-    knn_pipeline = joblib.load(knn_pipeline_path)
+# 2. Nạp mô hình KNN Cơ Bản (HOG + PCA + KNN)
+knn_basic_pipeline_path = os.path.join(MODELS_DIR, "knn_basic_pipeline.pkl")
+if os.path.exists(knn_basic_pipeline_path):
+    print(f"2. Đang nạp mô hình KNN Cơ Bản từ: {knn_basic_pipeline_path}")
+    knn_basic_pipeline = joblib.load(knn_basic_pipeline_path)
 else:
-    print(f"[CẢNH BÁO] Không tìm thấy K-NN pipeline tại {knn_pipeline_path}. Vui lòng huấn luyện mô hình K-NN trước!")
-    knn_pipeline = None
+    print(f"[CẢNH BÁO] Không tìm thấy KNN Cơ Bản tại {knn_basic_pipeline_path}. Vui lòng huấn luyện mô hình KNN Cơ Bản trước!")
+    knn_basic_pipeline = None
 
-# 3. Nạp mô hình học sâu CNN
-cnn_model_path = os.path.join(MODELS_DIR, "cnn_trash_model.keras")
-if os.path.exists(cnn_model_path):
-    print(f"3. Đang nạp mô hình học sâu CNN từ: {cnn_model_path}")
-    cnn_model = tf.keras.models.load_model(cnn_model_path)
+# 3. Nạp mô hình KNN Nâng Cao (MobileNetV3 + PCA + KNN)
+knn_advanced_pipeline_path = os.path.join(MODELS_DIR, "knn_advanced_pipeline.pkl")
+if os.path.exists(knn_advanced_pipeline_path):
+    print(f"3. Đang nạp mô hình KNN Nâng Cao từ: {knn_advanced_pipeline_path}")
+    knn_advanced_pipeline = joblib.load(knn_advanced_pipeline_path)
 else:
-    print(f"[CẢNH BÁO] Không tìm thấy mô hình CNN tại {cnn_model_path}. Vui lòng huấn luyện mô hình CNN trước!")
-    cnn_model = None
+    print(f"[CẢNH BÁO] Không tìm thấy KNN Nâng Cao tại {knn_advanced_pipeline_path}. Vui lòng huấn luyện mô hình KNN Nâng Cao trước!")
+    knn_advanced_pipeline = None
 
 print("="*50)
 print("[OK] Toàn bộ mô hình đã được nạp thành công!")
@@ -124,7 +125,7 @@ def predict():
         return jsonify({"error": "Không có tệp ảnh nào được gửi lên"}), 400
     
     file = request.files['image']
-    model_type = request.form.get('model_type', 'cnn').lower()
+    model_type = request.form.get('model_type', 'knn_advanced').lower()
     
     if file.filename == '':
         return jsonify({"error": "Tên tệp trống"}), 400
@@ -149,55 +150,46 @@ def predict():
         response_data = {}
 
         # ============================================================
-        # CHẠY CNN MODEL PREDICTION
+        # CHẠY KNN BASIC PREDICTION (HOG)
         # ============================================================
-        if model_type in ['cnn', 'compare']:
-            if cnn_model is None:
-                response_data['cnn'] = {"error": "Mô hình CNN chưa được nạp trên máy chủ"}
+        if model_type in ['knn_basic', 'compare']:
+            if knn_basic_pipeline is None:
+                response_data['knn_basic'] = {"error": "Mô hình KNN Cơ Bản chưa được nạp trên máy chủ"}
             else:
                 t_start = time.time()
                 
-                # Tự động kiểm tra input shape mong muốn của CNN
-                expected_shape = cnn_model.input_shape
-                if isinstance(expected_shape, list):
-                    expected_shape = expected_shape[0]
-                expected_h = expected_shape[1] if expected_shape[1] is not None else 160
-                expected_w = expected_shape[2] if expected_shape[2] is not None else 160
+                # 1. Trích xuất đặc trưng HOG
+                # Lưu ý batch_img đang có shape (1, 160, 160, 3) và giá trị [0, 1]
+                hog_feat = hog(batch_img[0], orientations=9, pixels_per_cell=(16, 16),
+                               cells_per_block=(2, 2), visualize=False, channel_axis=-1)
+                hog_feat = np.expand_dims(hog_feat, axis=0) # shape (1, features)
                 
-                # Căn chỉnh kích thước ảnh tương thích động nếu mô hình yêu cầu size khác (ví dụ: mô hình cũ 64x64)
-                if expected_h != 160 or expected_w != 160:
-                    img_resized_cnn = cv2.resize(img_rgb, (expected_w, expected_h), interpolation=cv2.INTER_AREA)
-                    batch_img_cnn = np.expand_dims(img_resized_cnn.astype('float32') / 255.0, axis=0)
-                else:
-                    batch_img_cnn = batch_img
+                # 2. Nạp scaler, pca, knn từ pipeline
+                scaler = knn_basic_pipeline['scaler']
+                pca = knn_basic_pipeline['pca']
+                knn = knn_basic_pipeline['knn']
+                
+                # 3. Chuẩn hóa và giảm chiều PCA
+                hog_feat_scaled = scaler.transform(hog_feat)
+                hog_feat_pca = pca.transform(hog_feat_scaled)
+                
+                # 4. Dự đoán nhãn
+                pred_label_idx = int(knn.predict(hog_feat_pca)[0])
+                pred_label = CATEGORIES[pred_label_idx]
+                
+                try:
+                    probs = knn.predict_proba(hog_feat_pca)[0]
+                    confidence = float(probs[pred_label_idx])
+                    probabilities = {CATEGORIES[i]: float(probs[i]) for i in range(len(CATEGORIES))}
+                except:
+                    probabilities = {cat: 0.0 for cat in CATEGORIES}
+                    probabilities[pred_label] = 1.0
+                    confidence = 1.0
 
-                # Chuẩn hóa tiền xử lý EfficientNet/MobileNet (muốn đầu vào [0, 255])
-                # Lưu ý: preprocess_input trong train_cnn mong đợi ảnh [0, 255]
-                # Mạng MobileNet/EfficientNet trong Keras có sẵn bộ tiền xử lý tự động trong base
-                # Để đảm bảo chính xác tuyệt đối như khâu huấn luyện:
-                # preprocessing chuẩn: preprocess_input(img * 255.0)
-                # Ta sẽ import preprocess_input của MobileNetV3 hoặc EfficientNetB3 một cách an toàn dựa trên model layer
-                is_mobilenet = any("mobilenet" in layer.name.lower() for layer in cnn_model.layers)
-                if is_mobilenet:
-                    from tensorflow.keras.applications.mobilenet_v3 import preprocess_input as cnn_preprocess
-                else:
-                    from tensorflow.keras.applications.efficientnet import preprocess_input as cnn_preprocess
-
-                batch_preprocessed = cnn_preprocess((batch_img_cnn * 255.0).astype(np.float32))
-
-                # Chạy prediction
-                preds = cnn_model.predict(batch_preprocessed, verbose=0)[0]
                 t_elapsed = (time.time() - t_start) * 1000  # ms
-                
-                pred_idx = int(np.argmax(preds))
-                pred_label = CATEGORIES[pred_idx]
-                confidence = float(preds[pred_idx])
-
-                probabilities = {CATEGORIES[i]: float(preds[i]) for i in range(len(CATEGORIES))}
-                
                 meta = TRASH_METADATA.get(pred_label, {})
 
-                response_data['cnn'] = {
+                response_data['knn_basic'] = {
                     "class": pred_label,
                     "vn_name": meta.get("vn_name", pred_label),
                     "confidence": confidence,
@@ -209,11 +201,11 @@ def predict():
                 }
 
         # ============================================================
-        # CHẠY K-NN MODEL PREDICTION (DÙNG DEEP FEATURE EXTRACTION)
+        # CHẠY KNN ADVANCED PREDICTION (DEEP FEATURE EXTRACTION)
         # ============================================================
-        if model_type in ['knn', 'compare']:
-            if knn_pipeline is None:
-                response_data['knn'] = {"error": "Mô hình K-NN chưa được nạp trên máy chủ"}
+        if model_type in ['knn_advanced', 'compare']:
+            if knn_advanced_pipeline is None:
+                response_data['knn_advanced'] = {"error": "Mô hình KNN Nâng Cao chưa được nạp trên máy chủ"}
             else:
                 t_start = time.time()
                 
@@ -222,9 +214,9 @@ def predict():
                 deep_feat = feature_extractor.predict(X_uint8, verbose=0)
                 
                 # 2. Nạp scaler, pca, knn từ pipeline
-                scaler = knn_pipeline['scaler']
-                pca = knn_pipeline['pca']
-                knn = knn_pipeline['knn']
+                scaler = knn_advanced_pipeline['scaler']
+                pca = knn_advanced_pipeline['pca']
+                knn = knn_advanced_pipeline['knn']
                 
                 # 3. Chuẩn hóa và giảm chiều PCA
                 deep_feat_scaled = scaler.transform(deep_feat)
@@ -234,14 +226,11 @@ def predict():
                 pred_label_idx = int(knn.predict(deep_feat_pca)[0])
                 pred_label = CATEGORIES[pred_label_idx]
                 
-                # Tính toán khoảng cách/độ tin cậy gần đúng cho K-NN
-                # Sử dụng predict_proba để có biểu đồ confidence tương đối cực kỳ trực quan
                 try:
                     probs = knn.predict_proba(deep_feat_pca)[0]
                     confidence = float(probs[pred_label_idx])
                     probabilities = {CATEGORIES[i]: float(probs[i]) for i in range(len(CATEGORIES))}
                 except:
-                    # Fallback nếu KNN không dùng predict_proba (distance weights)
                     probabilities = {cat: 0.0 for cat in CATEGORIES}
                     probabilities[pred_label] = 1.0
                     confidence = 1.0
@@ -249,7 +238,7 @@ def predict():
                 t_elapsed = (time.time() - t_start) * 1000  # ms
                 meta = TRASH_METADATA.get(pred_label, {})
 
-                response_data['knn'] = {
+                response_data['knn_advanced'] = {
                     "class": pred_label,
                     "vn_name": meta.get("vn_name", pred_label),
                     "confidence": confidence,
@@ -268,5 +257,5 @@ def predict():
 
 
 if __name__ == '__main__':
-    # Chạy cục bộ trên cổng 5000
-    app.run(host='127.0.0.1', port=5000, debug=True)
+    # Chạy trên host 0.0.0.0 để thiết bị cùng mạng (điện thoại) có thể truy cập
+    app.run(host='0.0.0.0', port=5000, debug=True)

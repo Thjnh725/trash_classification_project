@@ -41,13 +41,13 @@
                     <div class="model-selector">
                         <label class="input-label">Mô hình phân loại:</label>
                         <div class="tabs-wrapper">
-                            <button class="tab-btn active" data-model="cnn">
-                                <i class="fa-solid fa-brain"></i>
-                                <span>CNN (85.2%)</span>
+                            <button class="tab-btn active" data-model="knn_basic">
+                                <i class="fa-solid fa-shapes"></i>
+                                <span>KNN Cơ Bản</span>
                             </button>
-                            <button class="tab-btn" data-model="knn">
+                            <button class="tab-btn" data-model="knn_advanced">
                                 <i class="fa-solid fa-network-wired"></i>
-                                <span>K-NN (81.0%)</span>
+                                <span>KNN Nâng Cao</span>
                             </button>
                             <button class="tab-btn" data-model="compare">
                                 <i class="fa-solid fa-code-compare"></i>
@@ -59,12 +59,16 @@
                     <!-- UPLOAD ZONE -->
                     <div class="upload-zone" id="drop-zone">
                         <input type="file" id="file-input" accept="image/*" class="file-hidden">
+                        <input type="file" id="camera-input" accept="image/*" capture="environment" class="file-hidden">
                         <div class="upload-prompt" id="upload-prompt">
                             <div class="prompt-icon-wrapper">
                                 <i class="fa-solid fa-cloud-arrow-up animated-up"></i>
                             </div>
                             <h3>Kéo & thả hình ảnh vào đây</h3>
-                            <p>Hoặc click để chọn ảnh từ thiết bị</p>
+                            <div class="upload-buttons" style="display: flex; gap: 10px; margin: 15px 0;">
+                                <button class="btn-secondary" id="btn-upload" style="padding: 8px 16px; border-radius: 8px; border: 1px solid var(--border-glass); background: hsla(217, 30%, 15%, 0.5); color: var(--text-primary); cursor: pointer; display: flex; align-items: center; gap: 6px;"><i class="fa-solid fa-upload"></i> Tải ảnh</button>
+                                <button class="btn-secondary" id="btn-camera" style="padding: 8px 16px; border-radius: 8px; border: 1px solid var(--border-glass); background: hsla(217, 30%, 15%, 0.5); color: var(--text-primary); cursor: pointer; display: flex; align-items: center; gap: 6px;"><i class="fa-solid fa-camera"></i> Chụp ảnh</button>
+                            </div>
                             <span class="file-limits">Định dạng hỗ trợ: JPG, JPEG, PNG, WEBP</span>
                         </div>
                         <div class="preview-wrapper hidden" id="preview-container">
@@ -118,8 +122,8 @@
                     </div>
 
                     <div class="model-info-row">
-                        <span class="info-badge" id="info-model-name"><i class="fa-solid fa-brain"></i> CNN Model</span>
-                        <span class="info-badge speed-badge" id="info-speed"><i class="fa-solid fa-gauge-high"></i> 34 ms</span>
+                        <span class="info-badge" id="info-model-name"><i class="fa-solid fa-network-wired"></i> Model Name</span>
+                        <span class="info-badge speed-badge" id="info-speed"><i class="fa-solid fa-gauge-high"></i> 0 ms</span>
                     </div>
 
                     <!-- ENVIRONMENT ADVICE -->
@@ -150,40 +154,40 @@
 
                 <!-- COMPARISON RESULTS -->
                 <div class="compare-wrapper hidden" id="result-compare">
-                    <!-- CNN SIDE -->
-                    <div class="glass-card compare-card border-cnn">
-                        <div class="compare-card-header bg-cnn-header">
-                            <h3><i class="fa-solid fa-brain"></i> CNN (MobileNetV3)</h3>
-                            <span class="compare-speed" id="compare-cnn-speed">32 ms</span>
+                    <!-- KNN BASIC SIDE -->
+                    <div class="glass-card compare-card border-knn-basic">
+                        <div class="compare-card-header bg-knn-basic-header">
+                            <h3><i class="fa-solid fa-shapes"></i> KNN Cơ Bản (HOG)</h3>
+                            <span class="compare-speed" id="compare-knn-basic-speed">0 ms</span>
                         </div>
                         <div class="compare-body">
                             <div class="compare-winner">
-                                <h2 class="winner-class font-cnn" id="compare-cnn-class">Paper</h2>
-                                <h4 class="winner-vn" id="compare-cnn-vn">Giấy viết</h4>
-                                <div class="compare-conf" id="compare-cnn-conf">98.5%</div>
+                                <h2 class="winner-class font-knn-basic" id="compare-knn-basic-class">Paper</h2>
+                                <h4 class="winner-vn" id="compare-knn-basic-vn">Giấy viết</h4>
+                                <div class="compare-conf" id="compare-knn-basic-conf">0%</div>
                             </div>
-                            <div class="compare-advice" id="compare-cnn-advice">Gấp gọn giấy báo khô.</div>
+                            <div class="compare-advice" id="compare-knn-basic-advice">Đang phân tích...</div>
                             <div class="chart-wrapper compact-chart">
-                                <div class="bars-container" id="compare-cnn-bars"></div>
+                                <div class="bars-container" id="compare-knn-basic-bars"></div>
                             </div>
                         </div>
                     </div>
 
-                    <!-- KNN SIDE -->
-                    <div class="glass-card compare-card border-knn">
-                        <div class="compare-card-header bg-knn-header">
-                            <h3><i class="fa-solid fa-network-wired"></i> K-NN (Deep Features)</h3>
-                            <span class="compare-speed" id="compare-knn-speed">150 ms</span>
+                    <!-- KNN ADVANCED SIDE -->
+                    <div class="glass-card compare-card border-knn-advanced">
+                        <div class="compare-card-header bg-knn-advanced-header">
+                            <h3><i class="fa-solid fa-network-wired"></i> KNN Nâng Cao (Deep Features)</h3>
+                            <span class="compare-speed" id="compare-knn-advanced-speed">0 ms</span>
                         </div>
                         <div class="compare-body">
                             <div class="compare-winner">
-                                <h2 class="winner-class font-knn" id="compare-knn-class">Paper</h2>
-                                <h4 class="winner-vn" id="compare-knn-vn">Giấy viết</h4>
-                                <div class="compare-conf" id="compare-knn-conf">80.2%</div>
+                                <h2 class="winner-class font-knn-advanced" id="compare-knn-advanced-class">Paper</h2>
+                                <h4 class="winner-vn" id="compare-knn-advanced-vn">Giấy viết</h4>
+                                <div class="compare-conf" id="compare-knn-advanced-conf">0%</div>
                             </div>
-                            <div class="compare-advice" id="compare-knn-advice">Gấp gọn giấy báo khô.</div>
+                            <div class="compare-advice" id="compare-knn-advanced-advice">Đang phân tích...</div>
                             <div class="chart-wrapper compact-chart">
-                                <div class="bars-container" id="compare-knn-bars"></div>
+                                <div class="bars-container" id="compare-knn-advanced-bars"></div>
                             </div>
                         </div>
                     </div>
